@@ -58,7 +58,7 @@ public class HealthSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         return set
     }
 
-    @objc func checkPermissions(_ call: CAPPluginCall) {
+    @objc override public func checkPermissions(_ call: CAPPluginCall) {
         let available = HKHealthStore.isHealthDataAvailable()
         call.resolve([
             "healthHub": available ? "prompt" : "unsupported",
