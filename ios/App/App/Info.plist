@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>zh_CN</string>
+	<key>CFBundleDisplayName</key>
+	<string>CareLoop 宠家护</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>CareLoop 宠家护需要读取您在「苹果健康」中由手环、Apple Watch、血压计、体脂秤或动态血糖仪同步的心率、血压、血糖、血氧与体重数据，用于在家庭健康本中自动绘制趋势图并标红异常值。拒绝授权仍可正常手动记录。</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>CareLoop 宠家护可选将您记录的体征指标同步写回「苹果健康」，方便跨应用统一留档。</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>CareLoop 宠家护需要蓝牙权限以直连符合国际 GATT 标准的蓝牙血压计、体脂秤、心率带与蓝牙血糖仪，自动录入测量数值并同步给家人。</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>CareLoop 宠家护使用蓝牙连接周边健康监测设备。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>CareLoop 宠家护使用相机扫描药盒/猫粮桶专属二维码，实现 1 秒直达用药打卡与防重喂校验。</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
+	<key>UIMainStoryboardFile</key>
+	<string>Main</string>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>armv7</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
+</dict>
+</plist>

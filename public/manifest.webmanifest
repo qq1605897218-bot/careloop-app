@@ -1,0 +1,17 @@
+{
+  "name": "CareLoop 宠家护 · 家庭与宠物健康协同本",
+  "short_name": "宠家护",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F6F4EF",
+  "theme_color": "#1C6B5C",
+  "description": "家庭成员与宠物多人协同用药、防重喂锁、手环/蓝牙血压计同步与 1 页纸就诊摘要",
+  "icons": [
+    {
+      "src": "./careloop.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
