@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from 'react'
-import { Copy, LogOut, Plus, RefreshCw, Smartphone, Trash2, UserPlus, Users } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Copy, Database, LogOut, Plus, RefreshCw, Shield, Smartphone, Trash2, UserPlus, Users } from 'lucide-react'
 import { api, ApiError } from '../api'
-import { kindLabel } from '../clinicalRules'
-import type { CareProfile, HouseholdInfo, ProfileKind, UserInfo, WorkspacePayload } from '../types'
+import { kindLabel, METRIC_MAP, statusBadgeLabel } from '../clinicalRules'
+import type { AdminOverviewPayload, CareProfile, HouseholdInfo, ProfileKind, UserInfo, WorkspacePayload } from '../types'
 
 type Props = {
   user: UserInfo
+  isPlatformAdmin: boolean
+  isDemoSession: boolean
   household: HouseholdInfo
   profiles: CareProfile[]
   onWorkspace: (ws: WorkspacePayload) => void
@@ -13,10 +15,38 @@ type Props = {
   onNotify: (msg: string) => void
 }
 
-export function FamilyTab({ user, household, profiles, onWorkspace, onLogout, onNotify }: Props) {
+export function FamilyTab({
+  user,
+  isPlatformAdmin,
+  isDemoSession,
+  household,
+  profiles,
+  onWorkspace,
+  onLogout,
+  onNotify,
+}: Props) {
   const [joinCode, setJoinCode] = useState('')
   const [addingProfile, setAddingProfile] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [adminData, setAdminData] = useState<AdminOverviewPayload | null>(null)
+  const [adminLoading, setAdminLoading] = useState(false)
+
+  const loadAdminOverview = async () => {
+    if (!isPlatformAdmin) return
+    setAdminLoading(true)
+    try {
+      setAdminData(await api.adminOverview())
+    } catch (err) {
+      onNotify(err instanceof ApiError ? err.message : '加载总控后台失败')
+    } finally {
+      setAdminLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (isPlatformAdmin) void loadAdminOverview()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPlatformAdmin])
 
   // New Profile Form
   const [kind, setKind] = useState<ProfileKind>('pet_cat')
@@ -100,6 +130,151 @@ export function FamilyTab({ user, household, profiles, onWorkspace, onLogout, on
 
   return (
     <div className="cl-stack">
+      {/* 0. Platform Owner Admin Console (Only visible to ADMIN_EMAIL) */}
+      {isPlatformAdmin && (
+        <section className="cl-card cl-admin-console">
+          <div className="cl-section-head">
+            <div>
+              <h2>
+                <Shield size={16} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+                平台总管理员后台（Cloudflare D1 实时总览）
+              </h2>
+              <p>已核验系统管理员身份：{user.email}</p>
+            </div>
+            <button type="button" className="cl-btn compact primary" onClick={loadAdminOverview} disabled={adminLoading}>
+              <Database size={13} /> {adminLoading ? '刷新中…' : '刷新全库'}
+            </button>
+          </div>
+
+          {adminData && (
+            <>
+              <div className="cl-admin-kpi-grid">
+                <div>
+                  <strong>{adminData.counts.users}</strong>
+                  <span>注册用户</span>
+                </div>
+                <div>
+                  <strong>{adminData.counts.households}</strong>
+                  <span>家庭空间</span>
+                </div>
+                <div>
+                  <strong>{adminData.counts.profiles}</strong>
+                  <span>照护档案</span>
+                </div>
+                <div>
+                  <strong>{adminData.counts.tasks}</strong>
+                  <span>有效任务</span>
+                </div>
+                <div>
+                  <strong>{adminData.counts.checkins}</strong>
+                  <span>打卡次数</span>
+                </div>
+                <div>
+                  <strong>{adminData.counts.vitals}</strong>
+                  <span>体征记录</span>
+                </div>
+              </div>
+
+              <div className="cl-subcard">
+                <strong>全部家庭空间（{adminData.households.length}）</strong>
+                <div className="cl-admin-list">
+                  {adminData.households.map(h => (
+                    <div key={h.id} className="cl-admin-row">
+                      <div>
+                        <strong>
+                          {h.name} · 邀请码 <code>{h.inviteCode}</code>
+                        </strong>
+                        <small>
+                          {h.memberCount} 成员 · {h.profileCount} 档案 · 超时 {h.overdueMinutes}m ·{' '}
+                          {h.webhookEnabled ? `Webhook(${h.webhookPlatform})已开` : 'Webhook未开'}
+                        </small>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="cl-subcard">
+                <strong>全部注册用户（{adminData.users.length}）</strong>
+                <div className="cl-admin-list">
+                  {adminData.users.map(u => (
+                    <div key={u.id} className="cl-admin-row">
+                      <div>
+                        <strong>
+                          {u.displayName}（{u.email}）
+                        </strong>
+                        <small>
+                          注册：{u.createdAt} · 最近登录：{u.lastLoginAt || '—'}
+                        </small>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="cl-subcard">
+                <strong>最近体征与异常监测（{adminData.recentVitals.length}）</strong>
+                <div className="cl-admin-list">
+                  {adminData.recentVitals.slice(0, 10).map(v => (
+                    <div key={v.id} className="cl-admin-row">
+                      <div>
+                        <strong>
+                          [{v.householdName}] {v.profileName} · {METRIC_MAP[v.metricKey]?.shortLabel || v.metricKey}:{' '}
+                          {v.value} {v.unit}
+                        </strong>
+                        <small>
+                          {v.recordedAt.slice(0, 16)} · {v.source}
+                          {v.deviceName ? ` (${v.deviceName})` : ''}
+                        </small>
+                      </div>
+                      <span className={`cl-status-pill is-${v.status}`}>
+                        {statusBadgeLabel(v.status as 'normal' | 'low' | 'high' | 'critical')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="cl-subcard">
+                <strong>Cron 超时告警推送日志（{adminData.recentAlerts.length}）</strong>
+                {adminData.recentAlerts.length === 0 ? (
+                  <p className="cl-muted" style={{ marginBottom: 0 }}>
+                    暂无超时推送记录（当家庭开启 Webhook 且超过阈值无人打卡时自动写入）。
+                  </p>
+                ) : (
+                  <div className="cl-admin-list">
+                    {adminData.recentAlerts.map(a => (
+                      <div key={a.id} className="cl-admin-row">
+                        <div>
+                          <strong>
+                            [{a.householdName}] {a.payloadSummary}
+                          </strong>
+                          <small>
+                            {a.createdAt} · 状态：{a.status}
+                          </small>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {isDemoSession && (
+        <div className="cl-alert-strip is-warn">
+          <Shield size={16} />
+          <div>
+            <strong>当前为「示范家庭管理员」预览环境</strong>
+            <small>
+              若需进入平台总管理员后台查看全库用户与日志，请点击下方「退出」并用管理员邮箱 <code>qq1605897218@gmail.com</code> 注册/登录即可自动解锁。
+            </small>
+          </div>
+        </div>
+      )}
+
       {/* 1. Account & Household Invite */}
       <section className="cl-card">
         <div className="cl-section-head">

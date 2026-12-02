@@ -122,6 +122,8 @@ export type DeviceTokenInfo = {
 
 export type WorkspacePayload = {
   user: UserInfo | null
+  isPlatformAdmin?: boolean
+  isDemoSession?: boolean
   household: HouseholdInfo | null
   profiles: CareProfile[]
   tasks: CareTask[]
@@ -129,6 +131,56 @@ export type WorkspacePayload = {
   deviceTokens: DeviceTokenInfo[]
   serverDate: string
   serverTimeHm: string
+}
+
+export type AdminOverviewPayload = {
+  counts: {
+    users: number
+    households: number
+    profiles: number
+    tasks: number
+    checkins: number
+    vitals: number
+    alerts: number
+  }
+  users: Array<{
+    id: string
+    email: string
+    displayName: string
+    createdAt: string
+    lastLoginAt: string | null
+  }>
+  households: Array<{
+    id: string
+    name: string
+    inviteCode: string
+    memberCount: number
+    profileCount: number
+    overdueMinutes: number
+    webhookEnabled: boolean
+    webhookPlatform: string
+    createdAt: string
+  }>
+  recentVitals: Array<{
+    id: string
+    householdName: string
+    profileName: string
+    metricKey: string
+    value: number
+    unit: string
+    status: string
+    source: string
+    deviceName: string
+    recordedAt: string
+  }>
+  recentAlerts: Array<{
+    id: string
+    householdName: string
+    kind: string
+    payloadSummary: string
+    status: string
+    createdAt: string
+  }>
 }
 
 export type DoubleDoseConflict = {

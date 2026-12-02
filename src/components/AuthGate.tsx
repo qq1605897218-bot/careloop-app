@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { HeartPulse, KeyRound, ShieldCheck, Smartphone, Users, Watch } from 'lucide-react'
+import { Eye, HeartPulse, KeyRound, ShieldCheck, Smartphone, Users, Watch } from 'lucide-react'
 import { api, ApiError } from '../api'
 import type { WorkspacePayload } from '../types'
 
@@ -16,7 +16,21 @@ export function AuthGate({ onSuccess }: Props) {
   const [inviteCode, setInviteCode] = useState('')
   const [joinMode, setJoinMode] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [demoLoading, setDemoLoading] = useState(false)
   const [error, setError] = useState('')
+
+  const handleDemoEnter = async () => {
+    setError('')
+    setDemoLoading(true)
+    try {
+      const ws = await api.demoLogin()
+      onSuccess(ws)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '进入示范预览失败，请稍后重试。')
+    } finally {
+      setDemoLoading(false)
+    }
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -71,6 +85,23 @@ export function AuthGate({ onSuccess }: Props) {
       </div>
 
       <div className="cl-card cl-auth-card">
+        <button
+          type="button"
+          className="cl-demo-banner-btn"
+          onClick={handleDemoEnter}
+          disabled={demoLoading || loading}
+        >
+          <Eye size={17} />
+          <div>
+            <strong>{demoLoading ? '正在进入示范空间…' : '👀 一键免填表预览全部界面（示范管理员）'}</strong>
+            <small>直接查看防重喂锁、指标标红、手环蓝牙与 1 页纸病历</small>
+          </div>
+        </button>
+
+        <div className="cl-divider">
+          <span>或使用邮箱账号登录 / 注册（总管理员邮箱自动解锁全库后台）</span>
+        </div>
+
         <div className="cl-segmented" role="tablist">
           <span
             className="cl-seg-thumb"

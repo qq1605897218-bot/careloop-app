@@ -1,4 +1,4 @@
-import type { DoubleDoseConflict, SharedSummaryPayload, WorkspacePayload } from './types'
+import type { AdminOverviewPayload, DoubleDoseConflict, SharedSummaryPayload, WorkspacePayload } from './types'
 
 const DEFAULT_WORKERS_API = 'https://careloop.roomfit-lab.workers.dev'
 const TOKEN_KEY = 'careloop.session.token.v1'
@@ -102,6 +102,16 @@ export const api = {
       setToken(null)
     }
   },
+
+  demoLogin: async () => {
+    const res = await request<WorkspacePayload & { token: string }>('/api/auth/demo', {
+      method: 'POST',
+    })
+    setToken(res.token)
+    return res
+  },
+
+  adminOverview: () => request<AdminOverviewPayload>('/api/admin/overview'),
 
   joinHousehold: (inviteCode: string) =>
     request<WorkspacePayload>('/api/household/join', {

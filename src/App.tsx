@@ -427,6 +427,16 @@ export default function App() {
           </div>
 
           <div className="cl-header-actions">
+            {workspace?.isPlatformAdmin && (
+              <button
+                type="button"
+                className="cl-pill-btn active"
+                onClick={() => setTab('family')}
+                title="打开平台总控后台"
+              >
+                <ShieldCheck size={13} /> 总控
+              </button>
+            )}
             <button
               type="button"
               className={`cl-pill-btn ${seniorMode ? 'active' : ''}`}
@@ -886,6 +896,8 @@ export default function App() {
           {tab === 'family' && (
             <FamilyTab
               user={user}
+              isPlatformAdmin={Boolean(workspace?.isPlatformAdmin)}
+              isDemoSession={Boolean(workspace?.isDemoSession)}
               household={household}
               profiles={profiles}
               onWorkspace={setWorkspace}

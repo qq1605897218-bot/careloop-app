@@ -727,6 +727,9 @@ async function buildWorkspacePayload(env: Env, user: UserRow, household: Househo
   })
 
   const basePublic = (env.APP_PUBLIC_URL || 'https://careloop.roomfit-lab.workers.dev').replace(/\/+$/, '')
+  const adminEmail = (env.ADMIN_EMAIL || '').trim().toLowerCase()
+  const isPlatformAdmin = Boolean(adminEmail && user.email.toLowerCase() === adminEmail)
+  const isDemoSession = user.email.toLowerCase() === 'demo@careloop.app'
 
   return {
     user: {
@@ -735,6 +738,8 @@ async function buildWorkspacePayload(env: Env, user: UserRow, household: Househo
       displayName: user.display_name,
       createdAt: user.created_at,
     },
+    isPlatformAdmin,
+    isDemoSession,
     household: {
       id: household.id,
       name: household.name,
@@ -1303,6 +1308,46 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext, cors
     })
   }
 
+  // 7b. Auth: One-Click Isolated Demo Sandbox Preview (Never grants Platform Admin)
+  if (method === 'POST' && path === '/api/auth/demo') {
+    const demoEmail = 'demo@careloop.app'
+    let demoUser = await env.DB.prepare(`SELECT * FROM users WHERE email = ? LIMIT 1`)
+      .bind(demoEmail)
+      .first<UserRow>()
+
+    if (!demoUser) {
+      const userId = crypto.randomUUID()
+      const passHash = await hashPassword(randomHex(24))
+      await env.DB.prepare(
+        `INSERT INTO users (id, email, display_name, password_hash, last_login_at) VALUES (?, ?, ?, ?, datetime('now'))`,
+      )
+        .bind(userId, demoEmail, '示范家庭管理员', passHash)
+        .run()
+
+      const hhId = crypto.randomUUID()
+      const inviteCode = randomCode(6)
+      const calToken = randomHex(18)
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO households (id, name, invite_code, calendar_token, created_by) VALUES (?, ?, ?, ?, ?)`,
+        ).bind(hhId, '糯米与妈妈的示范健康本', inviteCode, calToken, userId),
+        env.DB.prepare(
+          `INSERT INTO household_members (household_id, user_id, role, nickname) VALUES (?, ?, 'admin', ?)`,
+        ).bind(hhId, userId, '示范家庭管理员'),
+      ])
+      await seedStarterFamilyData(env, hhId, userId, '示范家庭管理员')
+      demoUser = (await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(userId).first<UserRow>())!
+    }
+
+    const hh = await getActiveHouseholdForUser(env, demoUser.id)
+    if (!hh) throw new HttpError(500, '示范空间初始化失败。')
+    const token = await createSession(env, demoUser.id, request.headers.get('User-Agent') || 'demo')
+    const workspace = await buildWorkspacePayload(env, demoUser, hh.household, hh.role)
+    return jsonResponse({ ...workspace, token }, 200, cors, {
+      'Set-Cookie': buildSessionCookie(token, request),
+    })
+  }
+
   // 8. Workspace Bootstrap (Unauthenticated returns user: null cleanly)
   if (method === 'GET' && path === '/api/workspace') {
     const user = await authenticateUser(request, env)
@@ -1331,6 +1376,145 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext, cors
 
   // === Protected Routes Below ===
   const { user, household, role } = await requireAuthHousehold(request, env)
+
+  // 8b. Platform Owner Admin Console (Strictly restricted to env.ADMIN_EMAIL)
+  if (method === 'GET' && path === '/api/admin/overview') {
+    const adminEmail = (env.ADMIN_EMAIL || '').trim().toLowerCase()
+    if (!adminEmail || user.email.toLowerCase() !== adminEmail) {
+      throw new HttpError(403, '仅平台总管理员账号可查看全库总控后台。')
+    }
+
+    const [
+      cUsers,
+      cHouseholds,
+      cProfiles,
+      cTasks,
+      cCheckins,
+      cVitals,
+      cAlerts,
+      usersRes,
+      householdsRes,
+      vitalsRes,
+      alertsRes,
+    ] = await Promise.all([
+      env.DB.prepare(`SELECT COUNT(*) as c FROM users`).first<{ c: number }>(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM households`).first<{ c: number }>(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM care_profiles`).first<{ c: number }>(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM care_tasks WHERE is_active = 1`).first<{ c: number }>(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM task_checkins`).first<{ c: number }>(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM vital_logs`).first<{ c: number }>(),
+      env.DB.prepare(`SELECT COUNT(*) as c FROM alert_dispatches`).first<{ c: number }>(),
+      env.DB.prepare(`SELECT id, email, display_name, created_at, last_login_at FROM users ORDER BY created_at DESC LIMIT 50`).all<{
+        id: string
+        email: string
+        display_name: string
+        created_at: string
+        last_login_at: string | null
+      }>(),
+      env.DB.prepare(
+        `SELECT h.id, h.name, h.invite_code, h.overdue_minutes, h.webhook_enabled, h.webhook_platform, h.created_at,
+                (SELECT COUNT(*) FROM household_members hm WHERE hm.household_id = h.id) as member_count,
+                (SELECT COUNT(*) FROM care_profiles cp WHERE cp.household_id = h.id) as profile_count
+         FROM households h
+         ORDER BY h.created_at DESC LIMIT 50`,
+      ).all<{
+        id: string
+        name: string
+        invite_code: string
+        overdue_minutes: number
+        webhook_enabled: number
+        webhook_platform: string
+        created_at: string
+        member_count: number
+        profile_count: number
+      }>(),
+      env.DB.prepare(
+        `SELECT v.id, h.name as household_name, cp.name as profile_name, v.metric_key, v.value, v.unit, v.status, v.source, v.device_name, v.recorded_at
+         FROM vital_logs v
+         JOIN households h ON h.id = v.household_id
+         JOIN care_profiles cp ON cp.id = v.profile_id
+         ORDER BY v.recorded_at DESC LIMIT 40`,
+      ).all<{
+        id: string
+        household_name: string
+        profile_name: string
+        metric_key: string
+        value: number
+        unit: string
+        status: string
+        source: string
+        device_name: string
+        recorded_at: string
+      }>(),
+      env.DB.prepare(
+        `SELECT a.id, h.name as household_name, a.kind, a.payload_summary, a.status, a.created_at
+         FROM alert_dispatches a
+         JOIN households h ON h.id = a.household_id
+         ORDER BY a.created_at DESC LIMIT 40`,
+      ).all<{
+        id: string
+        household_name: string
+        kind: string
+        payload_summary: string
+        status: string
+        created_at: string
+      }>(),
+    ])
+
+    return jsonResponse(
+      {
+        counts: {
+          users: cUsers?.c ?? 0,
+          households: cHouseholds?.c ?? 0,
+          profiles: cProfiles?.c ?? 0,
+          tasks: cTasks?.c ?? 0,
+          checkins: cCheckins?.c ?? 0,
+          vitals: cVitals?.c ?? 0,
+          alerts: cAlerts?.c ?? 0,
+        },
+        users: (usersRes.results || []).map(u => ({
+          id: u.id,
+          email: u.email,
+          displayName: u.display_name,
+          createdAt: u.created_at,
+          lastLoginAt: u.last_login_at,
+        })),
+        households: (householdsRes.results || []).map(h => ({
+          id: h.id,
+          name: h.name,
+          inviteCode: h.invite_code,
+          memberCount: h.member_count,
+          profileCount: h.profile_count,
+          overdueMinutes: h.overdue_minutes,
+          webhookEnabled: h.webhook_enabled === 1,
+          webhookPlatform: h.webhook_platform,
+          createdAt: h.created_at,
+        })),
+        recentVitals: (vitalsRes.results || []).map(v => ({
+          id: v.id,
+          householdName: v.household_name,
+          profileName: v.profile_name,
+          metricKey: v.metric_key,
+          value: v.value,
+          unit: v.unit,
+          status: v.status,
+          source: v.source,
+          deviceName: v.device_name,
+          recordedAt: v.recorded_at,
+        })),
+        recentAlerts: (alertsRes.results || []).map(a => ({
+          id: a.id,
+          householdName: a.household_name,
+          kind: a.kind,
+          payloadSummary: a.payload_summary,
+          status: a.status,
+          createdAt: a.created_at,
+        })),
+      },
+      200,
+      cors,
+    )
+  }
 
   // 9. Household: Join via Invite Code
   if (method === 'POST' && path === '/api/household/join') {

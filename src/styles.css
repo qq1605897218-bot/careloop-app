@@ -1810,6 +1810,100 @@ button:disabled {
   font-weight: 700;
 }
 
+.cl-demo-banner-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1c6b5c, #134d42);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(20, 77, 66, 0.22);
+}
+
+.cl-demo-banner-btn strong {
+  display: block;
+  font-size: 13.5px;
+}
+
+.cl-demo-banner-btn small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.cl-divider {
+  margin: 14px 0 12px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.cl-admin-console {
+  border: 1.5px solid rgba(28, 107, 92, 0.35);
+  background: linear-gradient(180deg, #f3faf7 0%, #ffffff 100%);
+}
+
+.cl-admin-kpi-grid {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.cl-admin-kpi-grid > div {
+  padding: 9px 8px;
+  border-radius: 11px;
+  background: #fff;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.cl-admin-kpi-grid strong {
+  display: block;
+  font-size: 18px;
+  color: var(--accent-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-admin-kpi-grid span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.cl-admin-list {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cl-admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 9px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.cl-admin-row strong {
+  display: block;
+  font-size: 12px;
+}
+
+.cl-admin-row small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
 @media print {
   .no-print {
     display: none !important;

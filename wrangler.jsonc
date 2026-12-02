@@ -23,6 +23,7 @@
   },
   "vars": {
     "APP_PUBLIC_URL": "https://careloop.roomfit-lab.workers.dev",
+    "ADMIN_EMAIL": "qq1605897218@gmail.com",
     "ALLOWED_ORIGINS": "https://careloop.roomfit-lab.workers.dev,https://qq1605897218-bot.github.io,capacitor://localhost,https://localhost,http://localhost,http://localhost:5173,http://127.0.0.1:4177,http://localhost:4177"
   },
   "observability": {
